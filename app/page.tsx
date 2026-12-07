@@ -1,8 +1,97 @@
+import { Suspense } from "react";
 import Link from "next/link";
+import { getSessionUser } from "@/lib/auth";
+import { createClient } from "@/lib/supabase/server";
+import { listBookedDates, listTopics } from "@/lib/data/topics";
+import { toKoreanError } from "@/lib/errors";
+import { todayKST } from "@/lib/dates";
+import TopicCard from "@/components/TopicCard";
+import MonthCalendar from "@/components/MonthCalendar";
+
+// 로그인 상태에 따라 버튼을 바꾼다(비로그인: 로그인 / 요청자: 요청서 쓰기 / 강사: 관리 화면)
+async function HomeActions() {
+  const session = await getSessionUser();
+  if (!session) {
+    return (
+      <Link href="/login?next=/request/new" className="btn-primary">
+        로그인하고 시작하기
+      </Link>
+    );
+  }
+  if (session.profile.role === "admin") {
+    return (
+      <Link href="/admin" className="btn-primary">
+        관리 화면
+      </Link>
+    );
+  }
+  return (
+    <>
+      <Link href="/request/new" className="btn-primary">
+        강의 요청서 쓰기
+      </Link>
+      <Link href="/me" className="btn-secondary">
+        내 요청 보기
+      </Link>
+    </>
+  );
+}
+
+function ActionsSkeleton() {
+  return <div className="h-11 w-40 animate-pulse rounded-lg bg-slate-200" aria-label="불러오는 중" />;
+}
+
+async function TopicList() {
+  const supabase = await createClient();
+  const { data: topics, error } = await listTopics(supabase);
+  if (error) {
+    toKoreanError(error);
+    return <p className="alert-error">주제를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.</p>;
+  }
+  if (topics.length === 0) {
+    return <p className="card text-sm text-slate-500">아직 등록된 강의 주제가 없습니다.</p>;
+  }
+  return (
+    <div className="grid gap-3 sm:grid-cols-2">
+      {topics.map((topic) => (
+        <TopicCard key={topic.id} topic={topic} />
+      ))}
+    </div>
+  );
+}
+
+function TopicListSkeleton() {
+  return (
+    <div className="grid gap-3 sm:grid-cols-2" aria-label="주제를 불러오는 중">
+      {[0, 1].map((i) => (
+        <div key={i} className="h-32 animate-pulse rounded-xl bg-slate-200" />
+      ))}
+    </div>
+  );
+}
+
+async function BookedCalendar() {
+  const supabase = await createClient(); // connection() 이후이므로 아래 todayKST()는 요청 시점 값
+  const today = todayKST();
+  const { data: dates, error } = await listBookedDates(supabase);
+  if (error) toKoreanError(error);
+  return (
+    <div className="card">
+      {error && (
+        <p className="alert-error mb-3">마감된 날짜를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.</p>
+      )}
+      <MonthCalendar today={today} bookedDates={dates} mode="view" />
+    </div>
+  );
+}
+
+function CalendarSkeleton() {
+  return <div className="h-96 animate-pulse rounded-xl bg-slate-200" aria-label="달력을 불러오는 중" />;
+}
 
 export default function Home() {
   return (
-    <div className="space-y-6">
+    <div className="space-y-10">
       <section className="space-y-3">
         <h1 className="text-2xl font-bold sm:text-3xl">IT 강의, 여기서 바로 요청하세요</h1>
         <p className="text-slate-600">
@@ -10,12 +99,30 @@ export default function Home() {
           &lsquo;내 요청&rsquo;에서 확인합니다.
         </p>
         <div className="flex flex-wrap gap-2">
-          <Link href="/login?next=/me" className="btn-primary">
-            로그인하고 시작하기
-          </Link>
+          <Suspense fallback={<ActionsSkeleton />}>
+            <HomeActions />
+          </Suspense>
         </div>
       </section>
-      <section className="card text-sm text-slate-500">강의 주제 목록과 예약 현황 달력이 곧 이곳에 표시됩니다.</section>
+
+      <section className="space-y-3">
+        <h2 className="text-lg font-bold">강의 주제</h2>
+        <Suspense fallback={<TopicListSkeleton />}>
+          <TopicList />
+        </Suspense>
+      </section>
+
+      <section className="space-y-3">
+        <div>
+          <h2 className="text-lg font-bold">예약 현황</h2>
+          <p className="text-sm text-slate-600">
+            회색으로 &lsquo;마감&rsquo; 표시된 날은 이미 강의가 확정된 날입니다. 비어 있는 날로 요청해 주세요.
+          </p>
+        </div>
+        <Suspense fallback={<CalendarSkeleton />}>
+          <BookedCalendar />
+        </Suspense>
+      </section>
     </div>
   );
 }

@@ -1,4 +1,5 @@
 import { createServerClient } from "@supabase/ssr";
+import { isAuthRetryableFetchError } from "@supabase/supabase-js";
 import { NextResponse, type NextRequest } from "next/server";
 import { getSupabaseEnv } from "@/lib/supabase/env";
 
@@ -25,7 +26,21 @@ export async function proxy(request: NextRequest) {
   });
 
   // getUser()가 만료된 토큰을 갱신하면 위 setAll이 응답 쿠키에 반영한다.
-  await supabase.auth.getUser();
+  const {
+    data: { user },
+    error,
+  } = await supabase.auth.getUser();
+
+  // 쿠키의 토큰이 깨졌거나 서명 키가 바뀌어 Supabase가 거부(401/403)하면, 그 토큰 때문에
+  // 공개 조회(주제 목록 등)까지 PGRST301로 실패한다.
+  // 만료된 토큰도 403일 수 있으므로 먼저 갱신을 한 번 시도하고, 갱신마저 인증 오류로 실패할 때만
+  // 이 브라우저의 세션 쿠키를 지워 비로그인으로 되돌린다. 네트워크 오류일 때는 지우지 않는다.
+  if (!user && error && (error.status === 401 || error.status === 403)) {
+    const { error: refreshError } = await supabase.auth.refreshSession();
+    if (refreshError && !isAuthRetryableFetchError(refreshError)) {
+      await supabase.auth.signOut({ scope: "local" });
+    }
+  }
 
   return response;
 }

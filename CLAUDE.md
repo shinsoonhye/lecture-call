@@ -47,11 +47,11 @@ docs/AI_LOG.md                 AI 활용 기록
 ## API 목록 (화면은 데이터를 반드시 이 API로만 바꾼다)
 | 메서드·경로 | 하는 일 | 권한 |
 |---|---|---|
-| GET `/api/topics` | 주제 목록 (강사는 숨김 포함) | 누구나 |
+| GET `/api/topics` | 공개 주제 목록. `?all=1`이면 숨김 포함(강사만, 아니면 401/403) | 누구나 |
 | POST `/api/topics` | 주제 등록 | 강사 |
 | PATCH `/api/topics/[id]` | 주제 수정·숨김 | 강사 |
 | DELETE `/api/topics/[id]` | 주제 삭제 | 강사 |
-| GET `/api/booked-dates` | 확정된 날짜 (`rpc('list_booked_dates')`) | 누구나 |
+| GET `/api/booked-dates` | 확정된 날짜 `{ dates: [...] }` (`rpc('list_booked_dates')`) | 누구나 |
 | POST `/api/requests` | 강의 요청 작성 | 로그인 |
 | GET `/api/requests` | 요청 목록 (요청자: 내 것 / 강사: 전체, `?status=` 필터) | 로그인 |
 | GET `/api/requests/[id]` | 요청 상세 | 본인·강사 |

@@ -18,9 +18,9 @@
 ## 2. 기능별 사용 횟수
 | 기능 | 횟수 | 비고 |
 |---|---|---|
-| api-route 스킬 | 0 | |
-| ai-log 스킬 | 3 | 1단계 기록, 자동 로그아웃 → 버튼 방식 결정, 수동 테스트·코드 길이·dev 오류 |
-| security-reviewer | 1 | 1단계 로그인 검토(낮음 3건) |
+| api-route 스킬 | 1 | GET /api/topics, GET /api/booked-dates |
+| ai-log 스킬 | 5 | 1단계 기록, 자동 로그아웃 → 버튼 방식 결정, 수동 테스트·코드 길이·dev 오류, 2단계, 2단계 수동 테스트·헤더 로그인 개선 |
+| security-reviewer | 2 | 1단계 로그인 검토(낮음 3건), 2단계 검토(낮음 4건) |
 | 훅이 막은 횟수 | 0 | `.claude/logs/edits.log` 참고 |
 
 ## 3. 작업 기록
@@ -36,7 +36,7 @@
   - 기대와 달랐던 점: (1) `server-only` 패키지가 설치되어 있지 않아 import를 뺐다(새 패키지 설치 금지 규칙). (2) Tailwind v4에서는 `@layer components` 클래스를 `@apply`로 재사용할 수 없다고 판단해, 빌드 전에 `@utility`로 바꿨다(오류를 실제로 확인하지는 않음). (3) 카카오가 꺼져 있으면 Supabase가 영어 JSON 오류 화면을 띄운다. 그래서 이동 전에 주소를 먼저 확인해 한국어로 안내하게 했다.
   - security-reviewer 지적(높음·중간 0건, 낮음 3건): ① `proxy.ts` matcher 정규식의 역슬래시가 하나 빠져 `\.`이 아무 문자에나 맞음 ② `/admin/login?error=not_admin` 링크만 열어도 누구든 로그아웃됨(로그아웃 CSRF) ③ 코드 입력은 6~8자리를 받는데 규칙은 6자리. 그 밖에 "Supabase Kakao provider가 account_email scope를 자동으로 붙일 수 있다"는 추측도 있었다. 카카오 설정 후 실제 동의 화면에서 확인해야 한다.
 - 수정: AI가 지적 3건을 고쳤다. ① 역슬래시 두 개로 고침 ② 서버(`AdminLoginGate`)가 "로그인했지만 강사 아님"을 확인한 경우에만 로그아웃하도록 바꿈 ③ 6자리로 통일. 고친 뒤 `npm run build`와 `npm run lint`가 통과했다.
-- 근거: 커밋 후 기입 (파일: `proxy.ts`, `app/admin/login/page.tsx`, `app/admin/login/AdminLoginForm.tsx`, `app/login/LoginForm.tsx`)
+- 근거: 커밋 `8a4e468` (파일: `proxy.ts`, `app/admin/login/page.tsx`, `app/admin/login/AdminLoginForm.tsx`, `app/login/LoginForm.tsx`)
 
 ### [2026-12-06] 강사 아닌 계정의 자동 로그아웃 → "버튼을 눌렀을 때만 로그아웃"으로 변경
 - 분류: 사람이 직접 판단한 사례 (양식의 "사람이 직접 고친 사례"에 해당. 방향은 사람이 정했고 코드는 AI가 고침)
@@ -48,7 +48,7 @@
   - `app/admin/login/AdminLoginForm.tsx`: 자동 로그아웃(`useEffect`)과 `useSearchParams`를 지움
 - 문제·판단: security-reviewer가 "`?error=not_admin` 링크만으로 남을 로그아웃시킬 수 있다(로그아웃 CSRF)"고 지적했다. AI는 서버가 "로그인했지만 강사 아님"을 확인할 때만 자동으로 로그아웃하도록 고쳤다. 그러면서 "일반 요청자가 `/admin/login`을 열기만 해도 로그아웃된다"는 부작용을 사용자에게 알리고 선택을 물었다. 사람은 사용자가 모르는 사이에 로그아웃되지 않도록 명시적인 버튼 방식을 골랐다.
 - 수정: 방향은 사람이 정하고, AI가 위 3개 파일을 고쳤다. `npm run build`와 `npm run lint`가 통과했다. 실제 계정으로 화면 흐름을 확인하는 것은 아직 하지 않았다(일반 요청자로 로그인 → `/admin` 접근 → 안내와 버튼 확인 예정).
-- 근거: 커밋 후 기입 (파일: `app/admin/login/NonAdminNotice.tsx`, `app/admin/login/page.tsx`, `app/admin/login/AdminLoginForm.tsx`)
+- 근거: 커밋 `8a4e468` (파일: `app/admin/login/NonAdminNotice.tsx`, `app/admin/login/page.tsx`, `app/admin/login/AdminLoginForm.tsx`)
 
 ### [2026-12-06] 1단계 수동 테스트 — 이메일 코드 로그인·요청자 /admin 차단·강사 로그인 성공
 - 분류: 잘된 사례
@@ -61,7 +61,7 @@
   - 강사 계정은 이메일+비밀번호로 로그인해 `/admin`에 들어감
   - 카카오 로그인은 아직 설정 전이라 테스트하지 않았다.
 - 수정: 없음
-- 근거: 커밋 후 기입
+- 근거: 커밋 `8a4e468` (테스트한 코드)
 
 ### [2026-12-06] Supabase 인증 코드 길이(8자리)와 앱 입력칸(6자리)이 달라 로그인 실패
 - 분류: 기대와 달랐던 사례 (사람이 설정을 바꿔 해결)
@@ -86,7 +86,97 @@
   - 1단계 build는 처음부터 통과했다. 이 문제는 build로 드러나지 않고 로그인한 상태의 dev에서만 보였다.
 - 수정: AI가 Next.js 문서(`blocking-prerender-current-time.md`, `connection.md`)의 방법대로 Supabase 서버 클라이언트를 만들기 전에 `await connection()`을 기다리게 했다. Supabase를 쓰는 서버 코드는 사용자별 데이터라 실제 요청 시점에 실행되는 것이 맞다.
   - 확인: 고친 뒤 같은 가짜 쿠키로 `/`, `/login`, `/admin`, `/admin/login`, `/me`를 요청했고 새 오류는 0건이었다. `npm run build`와 `npm run lint`도 통과했다.
-- 근거: 커밋 후 기입 (파일: `lib/supabase/server.ts`)
+- 근거: 커밋 `8a4e468` (파일: `lib/supabase/server.ts`)
+
+### [2026-12-07] 2단계: 주제 목록·상세, 확정일 달력, 첫 화면(로그인 상태별 버튼)
+- 분류: 잘된 사례
+- 사용한 기능: Plan 모드, CLAUDE.md, 스킬(api-route, ai-log), 서브에이전트(security-reviewer)
+- 프롬프트 요지: "계획의 ② 주제·달력·첫 화면을 진행하려고 해. 진행 계획을 먼저 보여 줘. 추가로: 어제 찾은 문제(로그인 상태인데 첫 화면에 '로그인하고 시작하기' 버튼이 보임)도 고쳐서, 로그인 상태면 '강의 요청서 쓰기' 버튼(②에서는 /request/new 자리만)으로 바꿔 줘."
+- AI 결과:
+  - lib: `lib/dates.ts`(한국 시간 오늘, 달력 격자), `lib/errors.ts`, `lib/validate.ts`(`isUuid`), `lib/labels.ts`, `lib/data/topics.ts`(화면과 API가 같이 쓰는 조회 함수)
+  - API: `GET /api/topics`(`?all=1`은 강사만), `GET /api/booked-dates`
+  - 컴포넌트: `components/MonthCalendar.tsx`(view·pick2·pick1 모드), `components/TopicCard.tsx`
+  - 화면: `app/page.tsx`, `app/topics/[id]/page.tsx`·`not-found.tsx`, `app/request/new/page.tsx`(자리 화면)
+  - CLAUDE.md의 API 표 설명 2줄을 실제 동작에 맞게 고침
+- 문제·판단:
+  - 잘된 점 1: ①의 dev 오류에서 배운 것을 계획 단계에서 반영했다. 클라이언트 달력이 렌더링 중에 `new Date()`를 부르면 같은 계열의 오류(`blocking-prerender-current-time-client`)가 난다는 것을 Next 문서로 미리 확인했다. 그래서 "오늘"은 서버가 요청 시점에 한국 시간으로 계산해 `today` prop으로 넘기게 했고, build는 단계마다 한 번에 통과했다.
+  - 잘된 점 2: dev 서버에서 비로그인과 가짜 세션 쿠키 두 경우로 7개 경로를 요청했고 `blocking-prerender` 오류는 0건이었다. 첫 화면 버튼은 버튼 영역만 Suspense 안의 `HomeActions`로 떼어 냈다. 비로그인이면 [로그인하고 시작하기](`/login?next=/request/new`), 요청자면 [강의 요청서 쓰기]·[내 요청 보기], 강사면 [관리 화면]이 보인다. `/request/new?topic=…`에 비로그인으로 들어가면 `next`에 topic이 유지되는 것을 curl로 확인했다.
+  - 계획과 다른 점: 계획에는 "`/topics/abc`가 404"라고 적었다. 실제로는 Suspense 안에서 스트리밍 중에 `notFound()`가 처리되어 상태 코드는 200이고, 화면에만 "강의 주제를 찾을 수 없습니다"가 보인다.
+  - 사람 확인 전: 실제 로그인 상태(요청자·강사)에서 버튼이 바뀌는 것과 휴대폰 폭의 달력 크기는 아직 사람이 확인하지 않았다(가짜 쿠키는 유효한 세션이 아니라 비로그인으로 처리됨). → 로그인 상태별 버튼은 이후 사람이 직접 확인했다(아래 "2단계 수동 테스트" 항목). 휴대폰 폭 달력 크기는 확인 결과를 받지 않았다.
+- 수정: 아래 두 항목 참고
+- 근거: 커밋 후 기입
+
+### [2026-12-07] 깨진 세션 쿠키 때문에 공개 화면의 주제 목록까지 실패(PGRST301)
+- 분류: 기대와 달랐던 사례 (AI가 테스트 중 발견해 고침)
+- 사용한 기능: CLAUDE.md(작게 만들고 바로 확인), 서브에이전트(security-reviewer)
+- 프롬프트 요지: (위 2단계 요청 중 발견)
+- AI 결과: `proxy.ts`에서 처리하게 했다. `getUser()`가 401/403이면 먼저 `refreshSession()`을 한 번 시도하고, 갱신마저 인증 오류로 실패할 때만 `signOut({ scope: 'local' })`로 이 브라우저의 세션 쿠키를 지운다. 네트워크 오류(`isAuthRetryableFetchError`)일 때는 지우지 않는다.
+- 문제·판단:
+  - 발견: 가짜 세션 쿠키로 `/`를 요청하자 주제 목록 자리에 빈 목록 안내가 보이지 않았다. 서버 로그를 보니 `[db] PGRST301 JWT cryptographic operation failed`가 있었다. Supabase는 잘못된 토큰이 붙은 요청을 비로그인으로 처리하지 않고 거부한다. 그래서 쿠키가 깨진 사용자는 공개 화면도 볼 수 없었다.
+  - AI의 첫 수정은 401/403이면 바로 로그아웃하는 것이었다. security-reviewer가 "만료된 토큰도 403(bad_jwt)일 수 있어, 갱신하면 살릴 수 있는 사용자까지 로그아웃될 수 있다(추측)"고 지적했다. 이를 받아들여 "갱신을 먼저 시도"로 바꿨다.
+- 수정: AI가 `proxy.ts`를 위와 같이 고쳤다.
+  - 확인: 같은 가짜 쿠키로 요청하면 갱신이 실패하고, 그 뒤 세션 쿠키 삭제(`Max-Age=0`)가 응답에 실린다. 같은 요청에서 주제 목록이 정상으로 보이고 DB 오류 로그는 0건이었다. 비로그인 요청에서는 쿠키를 건드리지 않았다.
+  - 확인 못 한 것: "만료됐지만 갱신 가능한 진짜 세션이 살아남는지"는 실제 세션이 필요해 확인하지 못했다.
+- 근거: 커밋 후 기입 (파일: `proxy.ts`)
+
+### [2026-12-07] security-reviewer 2단계 검토: 지적 4건 중 3건 수정, 1건은 일부만 수정
+- 분류: 잘된 사례 (검토 역할 분리가 실제 결함을 찾음)
+- 사용한 기능: 서브에이전트(security-reviewer), CLAUDE.md, 스킬(api-route)
+- 프롬프트 요지: (CLAUDE.md 작업 방식 "기능 하나를 끝내면 security-reviewer에게 검토를 맡기고, 지적 사항을 사용자에게 보여 준 뒤 고친다")
+- AI 결과: 높음 0건, 낮음 4건(1건은 추측)
+- 문제·판단 및 수정:
+
+  | # | 지적 | 판단 | 수정 |
+  |---|---|---|---|
+  | 1 | `lib/errors.ts`가 `message`와 `details`를 이어 붙인 문자열에서 오류 종류를 찾는다. check 위반이면 `details`에 사용자가 입력한 행 전체가 들어가서, 메모에 "FORBIDDEN_CHANGE" 같은 글자를 쓰면 400이 403으로 바뀐다 | 맞음 | 트리거 오류는 `code === 'P0001'`이면서 message가 정확히 같을 때만, check 위반은 message의 제약 이름으로만 판단. `in` 대신 `Object.hasOwn`(message가 "constructor"일 때 오판 방지) |
+  | 2 | `console.error`가 `details`(③부터는 기관명·연락처 포함)를 서버 로그에 남긴다 | 맞음 | 로그에는 `code`와 `message`만 남김 |
+  | 3 | 강사 전용 403 문구 "강사만 사용할 수 있습니다."가 CLAUDE.md 표의 "권한이 없습니다."와 다르다. `NOT_FOUND`가 "요청을 찾을 수 없습니다."로 고정돼 있다 | 일부만 맞음 | 403 문구는 api-route 스킬이 정한 문구라 유지(CLAUDE.md 표는 DB 오류용). 404는 `REQUEST_NOT_FOUND`·`TOPIC_NOT_FOUND`로 나눔 |
+  | 4 | proxy의 401/403 로그아웃 조건(추측) | 타당 | 위 항목처럼 "갱신 먼저 시도"로 바꿈 |
+
+  - 확인: 고친 `toKoreanError`에 대표 오류 7가지를 넣어 실행했다. 모두 CLAUDE.md 표대로 분류됐고, `details`에 섞인 글자에도 영향받지 않았다. 그 뒤 `npm run build`와 `npm run lint`가 통과했다.
+- 근거: 커밋 후 기입 (파일: `lib/errors.ts`, `proxy.ts`)
+
+### [2026-12-07] 2단계 수동 테스트 — 로그인 상태별 첫 화면, 달력, 주제 상세, 로그인 후 복귀 모두 정상
+- 분류: 잘된 사례
+- 사용한 기능: CLAUDE.md(완료 기준), 스킬(ai-log)
+- 프롬프트 요지: "직접 확인 결과: 강사·비로그인·요청자별 첫 화면 버튼, 주제 카드 3개, 달력(오늘 테두리, 지난 날짜 회색, 24일 마감, 다음 달 이동), 주제 상세, [이 주제로 요청하기] → 로그인 → /request/new?topic=... 복귀까지 모두 정상이야."
+- AI 결과: 2단계 화면 전체. 테스트 데이터는 AI가 만든 `supabase/seed-test.sql`(주제 3개, 12월 24일 수락된 가짜 요청 1건)이다. 이 파일은 `guard_lecture_request` 트리거가 SQL Editor에서도 상태를 pending으로 덮어쓰는 것을 고려해, 트랜잭션 안에서 트리거를 잠시 끄고 넣도록 만들었다. AI는 DB에 직접 접속할 수 없어 이 판단은 schema.sql을 읽고 한 것이다.
+- 문제·판단: 사람이 실제 계정으로 아래를 확인했고 모두 정상이었다.
+  - 강사·비로그인·요청자별 첫 화면 버튼
+  - 주제 카드 3개
+  - 달력: 오늘 테두리, 지난 날짜 회색, 24일 "마감", 다음 달 이동
+  - 주제 상세
+  - [이 주제로 요청하기] → 로그인 → `/request/new?topic=…` 복귀
+  - 1단계에서 사람이 찾은 "로그인 상태인데 '로그인하고 시작하기'가 보임" 문제도 해결된 것을 확인했다.
+- 수정: 없음
+- 근거: 커밋 후 기입
+
+### [2026-12-07] 사람이 테스트하며 제안한 사용성 개선: 헤더 [로그인]이 지금 보던 화면으로 돌아오게
+- 분류: 사람이 직접 고친 사례 (사람이 테스트하며 제안한 사용성 개선. 코드는 AI가 고침)
+- 사용한 기능: CLAUDE.md(로그인 구현 규칙 "로그인 후에는 원래 가려던 화면으로 돌아간다", next는 앱 내부 경로만), 스킬(ai-log)
+- 프롬프트 요지: "화면 위쪽 헤더의 [로그인] 버튼은 지금 next 없이 /login 으로 가는 것 같은데, 지금 보고 있는 경로를 next로 넘기도록 고쳐 줘(safeNext 통과)."
+- AI 결과:
+  - `components/LoginLink.tsx`(새로 만듦, client): `usePathname`·`useSearchParams`로 지금 경로와 쿼리를 읽고 `safeNext`를 통과시켜 `/login?next=…`를 만든다.
+    - 첫 화면(`/`), `/admin/login`, `/auth/*`에서는 `next`를 붙이지 않는다.
+    - `/login`에서는 지금 주소(기존 `next` 포함)를 그대로 유지한다.
+    - Next 16 문서대로 두 훅을 쓰는 부분을 Suspense로 감쌌고, 경로를 모를 때는 `next` 없는 링크를 보여 준다.
+  - `components/SiteHeader.tsx`의 [로그인] 링크를 이 컴포넌트로 바꿨다.
+- 문제·판단: AI가 처음 만든 헤더는 서버 컴포넌트라 지금 경로를 알 수 없었고, `/login`으로만 보냈다. 첫 화면과 주제 상세의 버튼에는 `next`를 넣었지만 헤더 버튼은 놓쳤고, 사람이 실제로 써 보면서 발견했다.
+- 수정: AI가 위와 같이 고쳤다.
+  - 확인: `npm run build`와 `npm run lint`가 통과했다. 실행 서버에서 경로마다 헤더 링크를 확인했다.
+
+    | 지금 보는 화면 | 헤더 [로그인] 링크 |
+    |---|---|
+    | `/` | `/login` |
+    | `/topics/<id>` | `/login?next=%2Ftopics%2F<id>` |
+    | `/request/new?topic=<id>` | `next`에 쿼리까지 유지 |
+    | `/me` | `/login?next=%2Fme` |
+    | `/login?next=%2Fme` | 그대로 유지 |
+    | `/admin/login` | `/login` |
+
+    쿼리에 `//evil.com`을 넣어도 경로가 `/topics/…`로 시작해 앱 안에 머문다.
+  - 확인 못 한 것: 실제 브라우저에서 눌러 보는 것은 사람이 아직 하지 않았다.
+- 근거: 커밋 후 기입 (파일: `components/LoginLink.tsx`, `components/SiteHeader.tsx`)
 
 ## 4. 느낀 점과 다음에 달리 할 점
 (마지막 날 5줄 내외로 작성)

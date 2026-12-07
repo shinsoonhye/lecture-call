@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { getSessionUser } from "@/lib/auth";
 import LogoutButton from "./LogoutButton";
+import LoginLink from "./LoginLink";
 
 function Shell({ children }: { children?: React.ReactNode }) {
   return (
@@ -25,9 +26,7 @@ export default async function SiteHeader() {
   if (!session) {
     return (
       <Shell>
-        <Link href="/login" className="btn-primary">
-          로그인
-        </Link>
+        <LoginLink />
       </Shell>
     );
   }
