@@ -4,6 +4,7 @@ import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { authErrorMessage } from "@/lib/auth-errors";
+import { useResetOnHide } from "@/lib/use-reset-on-hide";
 
 // 로그인하지 않은 상태에서만 보인다. 강사 아닌 계정으로 로그인된 경우는 NonAdminNotice가 맡는다.
 export default function AdminLoginForm() {
@@ -13,6 +14,14 @@ export default function AdminLoginForm() {
   const [password, setPassword] = useState("");
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
+
+  // 로그인 성공 뒤 화면이 숨겨지면 초기화(다시 왔을 때 "로그인 중…"으로 잠기지 않게)
+  const markReset = useResetOnHide(() => {
+    setEmail("");
+    setPassword("");
+    setPending(false);
+    setError("");
+  });
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
@@ -32,6 +41,7 @@ export default function AdminLoginForm() {
       return;
     }
     // 강사 여부는 /admin 화면(서버)이 확인하고, 아니면 이 화면으로 돌려보낸다.
+    markReset();
     router.replace("/admin");
     router.refresh();
   }

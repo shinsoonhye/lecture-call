@@ -76,3 +76,13 @@ export function formatKoreanDate(value: string, withYear = false): string {
 }
 
 export { WEEKDAYS };
+
+// DB의 timestamptz(ISO 문자열) → 한국 시간 기준 YYYY-MM-DD. (slice(0, 10)은 UTC 날짜라 하루 밀릴 수 있음)
+export function isoToKSTDate(iso: string): string {
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Seoul",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(new Date(iso));
+}

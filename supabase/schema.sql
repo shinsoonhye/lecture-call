@@ -46,8 +46,18 @@ create table if not exists public.lecture_requests (
   created_at     timestamptz not null default now(),
   updated_at     timestamptz not null default now(),
   constraint location_required check (format = 'online' or char_length(location) > 0),        -- 오프라인이면 장소 필수
-  constraint confirmed_date_required check (status <> 'accepted' or confirmed_date is not null) -- 수락하면 확정일 필수
+  constraint confirmed_date_required check (status <> 'accepted' or confirmed_date is not null), -- 수락하면 확정일 필수
+  constraint alt_date_differs check (alt_date is null or alt_date <> preferred_date)             -- 대체일은 희망일과 다른 날
 );
+
+-- 이미 만들어진 테이블에도 같은 제약을 넣는다(여러 번 실행해도 안전)
+do $$
+begin
+  if not exists (select 1 from pg_constraint where conname = 'alt_date_differs') then
+    alter table public.lecture_requests
+      add constraint alt_date_differs check (alt_date is null or alt_date <> preferred_date);
+  end if;
+end $$;
 
 create index if not exists lecture_requests_requester_idx on public.lecture_requests(requester_id);
 create index if not exists lecture_requests_status_idx    on public.lecture_requests(status);
@@ -111,6 +121,11 @@ begin
     if new.preferred_date < v_today or (new.alt_date is not null and new.alt_date < v_today) then
       raise exception 'DATE_IN_PAST';
     end if;
+    -- 이미 확정(수락)된 날짜로는 요청할 수 없다
+    if exists (select 1 from public.lecture_requests
+               where status = 'accepted' and confirmed_date in (new.preferred_date, new.alt_date)) then
+      raise exception 'BOOKED_DATE';
+    end if;
     -- 도배 방지: 처리 중인 요청은 1인당 5건까지
     select count(*) into v_open from public.lecture_requests
       where requester_id = new.requester_id and status in ('pending', 'reviewing');
@@ -139,6 +154,12 @@ begin
   if new.status = 'pending'
      and (new.preferred_date < v_today or (new.alt_date is not null and new.alt_date < v_today)) then
     raise exception 'DATE_IN_PAST';
+  end if;
+  if new.status = 'pending'
+     and exists (select 1 from public.lecture_requests
+                 where id <> new.id and status = 'accepted'
+                   and confirmed_date in (new.preferred_date, new.alt_date)) then
+    raise exception 'BOOKED_DATE';
   end if;
   return new;
 end;

@@ -47,3 +47,13 @@ export async function requireAdmin(): Promise<SessionUser> {
   if (session.profile.role !== "admin") redirect("/admin/login?error=not_admin");
   return session;
 }
+
+// API용: 이미 만든 서버 클라이언트로 역할만 조회한다. 조회 실패·없음은 member로 취급(막는 쪽).
+export async function getRole(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  userId: string,
+): Promise<Role> {
+  const { data, error } = await supabase.from("profiles").select("role").eq("id", userId).maybeSingle();
+  if (error) console.error("[getRole] profiles 조회 실패", error.code);
+  return data?.role === "admin" ? "admin" : "member";
+}

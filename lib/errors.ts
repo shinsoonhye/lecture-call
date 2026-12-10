@@ -16,12 +16,14 @@ const TRIGGER_ERRORS: Record<string, KoreanError> = {
   TOO_MANY_OPEN_REQUESTS: { message: "처리 중인 요청이 5건이라 더 요청할 수 없습니다.", status: 429 },
   REQUEST_LOCKED: { message: "강사가 검토를 시작한 요청은 수정·취소할 수 없습니다.", status: 409 },
   FORBIDDEN_CHANGE: { message: "권한이 없습니다.", status: 403 },
+  BOOKED_DATE: { message: "이미 마감된 날짜입니다. 다른 날짜를 골라 주세요.", status: 409 },
 };
 
 // check 제약 이름 → 메시지. Postgres message는 'violates check constraint "이름"' 형식이다.
 const CHECK_ERRORS: Record<string, KoreanError> = {
   location_required: { message: "오프라인·혼합 강의는 장소를 입력해 주세요.", status: 400 },
   confirmed_date_required: { message: "수락하려면 확정 날짜를 입력해 주세요.", status: 400 },
+  alt_date_differs: { message: "대체 날짜는 희망 날짜와 다른 날로 선택해 주세요.", status: 400 },
 };
 
 export function toKoreanError(error: DbError): KoreanError {
@@ -31,6 +33,8 @@ export function toKoreanError(error: DbError): KoreanError {
 
   if (code === "P0001" && Object.hasOwn(TRIGGER_ERRORS, message)) return TRIGGER_ERRORS[message];
   if (code === "42501") return { message: "권한이 없습니다.", status: 403 };
+  // 외래 키 위반: 요청서에서는 없는 주제 id를 보낸 경우뿐이다(requester_id는 서버가 채움)
+  if (code === "23503") return { message: "강의 주제를 다시 선택해 주세요.", status: 400 };
   if (code === "23514") {
     const constraint = /violates check constraint "([^"]+)"/.exec(message)?.[1];
     if (constraint && Object.hasOwn(CHECK_ERRORS, constraint)) return CHECK_ERRORS[constraint];

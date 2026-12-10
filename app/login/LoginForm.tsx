@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { safeNext } from "@/lib/safe-next";
 import { authErrorMessage } from "@/lib/auth-errors";
+import { useResetOnHide } from "@/lib/use-reset-on-hide";
 
 const RESEND_SECONDS = 60;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -24,6 +25,18 @@ export default function LoginForm() {
   );
   const [info, setInfo] = useState("");
   const [cooldown, setCooldown] = useState(0);
+
+  // 로그인에 성공한 뒤 이 화면이 숨겨지면(cacheComponents의 Activity) 처음 상태로 되돌린다.
+  // 그대로 두면 로그아웃 후 다시 왔을 때 "확인 중…"으로 잠긴 코드 입력 단계가 되살아난다.
+  const markReset = useResetOnHide(() => {
+    setStep("email");
+    setEmail("");
+    setCode("");
+    setPending(false);
+    setError("");
+    setInfo("");
+    setCooldown(0);
+  });
 
   // 재전송 대기 시간 카운트다운
   useEffect(() => {
@@ -79,6 +92,7 @@ export default function LoginForm() {
       setError(authErrorMessage(error, "로그인하지 못했습니다. 코드를 다시 확인해 주세요."));
       return;
     }
+    markReset();
     router.replace(next);
     router.refresh();
   }
