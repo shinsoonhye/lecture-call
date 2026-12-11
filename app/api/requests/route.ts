@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { getRole } from "@/lib/auth";
 import { listAllRequests, listMyRequests, REQUEST_COLUMNS } from "@/lib/data/requests";
-import { getTopic, listBookedDates } from "@/lib/data/topics";
+import { getTopic } from "@/lib/data/topics";
 import { isRequestStatus, validateRequestInput } from "@/lib/validate";
 import { todayKST } from "@/lib/dates";
 import { dbFail, fail, MSG, readJson } from "@/lib/api";
@@ -35,13 +35,7 @@ export async function POST(req: NextRequest) {
     if (!topic) return fail(MSG.TOPIC_INVALID, 400, { topic_id: MSG.TOPIC_INVALID });
   }
 
-  // 이미 확정된 날짜는 받지 않는다(달력이 막지만 API에서 한 번 더)
-  const { data: booked, error: bookedError } = await listBookedDates(supabase);
-  if (bookedError) return dbFail(bookedError);
-  if (booked.includes(input.preferred_date) || (input.alt_date && booked.includes(input.alt_date))) {
-    return fail(MSG.BOOKED, 409);
-  }
-
+  // 강의가 있는 날도 요청할 수 있다(하루에 여러 건 가능). 시간 겹침은 강사가 수락할 때 막는다.
   const { data, error } = await supabase
     .from("lecture_requests")
     .insert({ ...input, requester_id: user.id })

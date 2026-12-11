@@ -23,7 +23,8 @@ from (values
 ) as v(title, summary, duration_hours, sort_order)
 where not exists (select 1 from public.topics t where t.title = v.title);
 
--- 2. 수락된 가짜 요청 1건 (첫 화면 달력의 '마감' 표시 확인용). 요청자는 강사 계정으로 둔다.
+-- 2. 수락된 가짜 요청 1건 (첫 화면 달력의 강의 시간 표시 확인용). 요청자는 강사 계정으로 둔다.
+--    테스트 전용: 앱에서는 강사가 요청을 작성할 수 없다(API 403). 강사의 '내 요청'에는 이 건이 보일 수 있다.
 do $$
 begin
   if not exists (select 1 from public.profiles where role = 'admin') then
@@ -35,13 +36,14 @@ alter table public.lecture_requests disable trigger guard_lecture_request;
 
 insert into public.lecture_requests
   (requester_id, topic_id, organization, contact_name, contact_phone, audience, headcount,
-   format, location, preferred_date, duration_hours, message, status, confirmed_date, admin_note)
+   format, location, preferred_date, duration_hours, message, status, confirmed_date,
+   confirmed_start, confirmed_end, admin_note)
 select
   (select id from public.profiles where role = 'admin' order by created_at limit 1),
   (select id from public.topics where title = '생성형 AI로 업무 자동화하기' limit 1),
   '테스트 기관', '테스트 담당자', '010-0000-0000', '직장인', 20,
   'online', '', date '2026-12-24', 2, '확인용 테스트 요청입니다.',
-  'accepted', date '2026-12-24', '테스트로 수락한 요청입니다.'
+  'accepted', date '2026-12-24', time '10:00', time '12:00', '테스트로 수락한 요청입니다.'
 where not exists (
   select 1 from public.lecture_requests
   where organization = '테스트 기관' and confirmed_date = date '2026-12-24'
@@ -51,7 +53,7 @@ alter table public.lecture_requests enable trigger guard_lecture_request;
 
 commit;
 
--- 3. 결과 확인: 주제 3개 이상, booked_date에 2026-12-24가 보이면 성공
+-- 3. 결과 확인: 주제 3개 이상, 2026-12-24 10:00~12:00이 보이면 성공
 select title, duration_hours, is_active from public.topics order by sort_order;
 select * from public.list_booked_dates();
 

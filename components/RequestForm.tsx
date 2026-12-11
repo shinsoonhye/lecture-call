@@ -4,6 +4,7 @@ import { useId, useState, type FormEvent, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { useResetOnHide } from "@/lib/use-reset-on-hide";
 import MonthCalendar, { type CalendarValue } from "@/components/MonthCalendar";
+import type { BookedSlot } from "@/lib/data/topics";
 import { validateRequestInput, type FieldErrors, type RequestField } from "@/lib/validate";
 import { FORMAT_LABEL, type LectureFormat } from "@/lib/labels";
 
@@ -28,7 +29,8 @@ export type RequestFormValues = {
 type Props = {
   mode: "create" | "edit";
   today: string;
-  bookedDates: string[];
+  /** 이미 확정된 강의 일정(날짜·시간만). 그날도 선택할 수 있고, 시간만 보여 준다. */
+  slots: BookedSlot[];
   topics: TopicOption[];
   initial: RequestFormValues;
   requestId?: string;
@@ -85,7 +87,7 @@ function Field({
 export default function RequestForm({
   mode,
   today,
-  bookedDates,
+  slots,
   topics,
   initial,
   requestId,
@@ -220,6 +222,7 @@ export default function RequestForm({
           <h2 className="text-lg font-bold">2. 희망 날짜</h2>
           <p className="text-sm text-slate-600">
             첫 번째로 누른 날이 희망일, 두 번째가 대체일(선택)입니다. 같은 날을 다시 누르면 선택이 풀립니다.
+            시간이 표시된 날은 이미 다른 강의가 있는 날이지만, 시간이 겹치지 않으면 요청할 수 있어요.
           </p>
         </div>
         <div
@@ -229,7 +232,7 @@ export default function RequestForm({
         >
           <MonthCalendar
             today={today}
-            bookedDates={bookedDates}
+            slots={slots}
             mode="pick2"
             value={{ first: v.preferred_date || undefined, second: v.alt_date || undefined }}
             onChange={changeDates}

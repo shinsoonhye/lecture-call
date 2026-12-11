@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { requireUser } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
-import { listBookedDates, listTopics } from "@/lib/data/topics";
+import { listBookedSlots, listTopics } from "@/lib/data/topics";
 import { countOpenRequests } from "@/lib/data/requests";
 import { toKoreanError } from "@/lib/errors";
 import { isUuid } from "@/lib/validate";
@@ -10,10 +10,13 @@ import { todayKST } from "@/lib/dates";
 import RequestForm, { type RequestFormValues } from "@/components/RequestForm";
 
 const MAX_OPEN = 5;
+const CUSTOM_TOPIC = "custom";
 
 async function RequestNew({ searchParams }: { searchParams: Promise<{ topic?: string | string[] }> }) {
   const { topic } = await searchParams;
-  const topicParam = typeof topic === "string" && isUuid(topic) ? topic : null;
+  // ?topic=<주제 id> 또는 ?topic=custom(첫 화면의 맞춤 강의 카드 → "기타·맞춤 주제" 미리 선택)
+  const topicParam =
+    typeof topic === "string" && (isUuid(topic) || topic === CUSTOM_TOPIC) ? topic : null;
   // 비로그인이면 로그인 후 같은 주제로 돌아오도록 next에 topic을 남긴다
   const { user, profile } = await requireUser(topicParam ? `/request/new?topic=${topicParam}` : "/request/new");
 
@@ -34,7 +37,7 @@ async function RequestNew({ searchParams }: { searchParams: Promise<{ topic?: st
   const today = todayKST();
   const [topicsRes, bookedRes, openRes] = await Promise.all([
     listTopics(supabase),
-    listBookedDates(supabase),
+    listBookedSlots(supabase),
     countOpenRequests(supabase, user.id),
   ]);
 
@@ -58,7 +61,7 @@ async function RequestNew({ searchParams }: { searchParams: Promise<{ topic?: st
   }
 
   const topics = topicsRes.data.map((t) => ({ id: t.id, title: t.title, duration_hours: t.duration_hours }));
-  const selected = topics.find((t) => t.id === topicParam) ?? topics[0];
+  const selected = topicParam === CUSTOM_TOPIC ? undefined : (topics.find((t) => t.id === topicParam) ?? topics[0]);
 
   const initial: RequestFormValues = {
     topic_id: selected?.id ?? "",
@@ -82,7 +85,7 @@ async function RequestNew({ searchParams }: { searchParams: Promise<{ topic?: st
       key={selected?.id ?? "custom"}
       mode="create"
       today={today}
-      bookedDates={bookedRes.data}
+      slots={bookedRes.data}
       topics={topics}
       initial={initial}
     />

@@ -1,26 +1,18 @@
-import { Suspense, type ReactNode } from "react";
+import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { getRequest, type LectureRequest } from "@/lib/data/requests";
-import { listBookedDates, listTopics } from "@/lib/data/topics";
+import { listBookedSlots, listTopics } from "@/lib/data/topics";
 import { toKoreanError } from "@/lib/errors";
 import { isUuid } from "@/lib/validate";
-import { formatKoreanDate, isoToKSTDate, todayKST } from "@/lib/dates";
+import { formatKoreanDate, formatTimeRange, isoToKSTDate, todayKST } from "@/lib/dates";
 import { FORMAT_LABEL } from "@/lib/labels";
 import StatusBadge from "@/components/StatusBadge";
+import Row from "@/components/DetailRow";
 import type { RequestFormValues } from "@/components/RequestForm";
 import PendingActions from "./PendingActions";
-
-function Row({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <div className="grid grid-cols-[6.5rem_1fr] gap-2 py-2 text-sm">
-      <dt className="text-slate-500">{label}</dt>
-      <dd className="break-words whitespace-pre-line text-slate-900">{children}</dd>
-    </div>
-  );
-}
 
 function toFormValues(r: LectureRequest): RequestFormValues {
   return {
@@ -44,7 +36,7 @@ function toFormValues(r: LectureRequest): RequestFormValues {
 async function EditData({ r }: { r: LectureRequest }) {
   const supabase = await createClient();
   const today = todayKST();
-  const [topicsRes, bookedRes] = await Promise.all([listTopics(supabase), listBookedDates(supabase)]);
+  const [topicsRes, bookedRes] = await Promise.all([listTopics(supabase), listBookedSlots(supabase)]);
   if (topicsRes.error || bookedRes.error) {
     toKoreanError(topicsRes.error ?? bookedRes.error);
     return <p className="alert-error">수정 화면을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.</p>;
@@ -57,7 +49,7 @@ async function EditData({ r }: { r: LectureRequest }) {
     <PendingActions
       requestId={r.id}
       today={today}
-      bookedDates={bookedRes.data}
+      slots={bookedRes.data}
       topics={topics}
       initial={toFormValues(r)}
     />
@@ -90,7 +82,12 @@ async function RequestDetail({ params }: { params: Promise<{ id: string }> }) {
 
       {r.status === "accepted" && r.confirmed_date && (
         <p className="rounded-lg border border-green-200 bg-green-50 px-4 py-3 text-green-800">
-          강의가 <strong>{formatKoreanDate(r.confirmed_date, true)}</strong>로 확정되었습니다.
+          강의가{" "}
+          <strong>
+            {formatKoreanDate(r.confirmed_date, true)}
+            {r.confirmed_start && r.confirmed_end && ` ${formatTimeRange(r.confirmed_start, r.confirmed_end)}`}
+          </strong>
+          로 확정되었습니다.
         </p>
       )}
 

@@ -2,10 +2,11 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { getSessionUser } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
-import { listBookedDates, listTopics } from "@/lib/data/topics";
+import { listBookedSlots, listTopics } from "@/lib/data/topics";
 import { toKoreanError } from "@/lib/errors";
 import { todayKST } from "@/lib/dates";
 import TopicCard from "@/components/TopicCard";
+import CustomTopicCard from "@/components/CustomTopicCard";
 import MonthCalendar from "@/components/MonthCalendar";
 
 // 로그인 상태에 따라 버튼을 바꾼다(비로그인: 로그인 / 요청자: 요청서 쓰기 / 강사: 관리 화면)
@@ -48,14 +49,16 @@ async function TopicList() {
     toKoreanError(error);
     return <p className="alert-error">주제를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.</p>;
   }
-  if (topics.length === 0) {
-    return <p className="card text-sm text-slate-500">아직 등록된 강의 주제가 없습니다.</p>;
-  }
   return (
-    <div className="grid gap-3 sm:grid-cols-2">
-      {topics.map((topic) => (
-        <TopicCard key={topic.id} topic={topic} />
-      ))}
+    <div className="space-y-3">
+      {topics.length === 0 && <p className="card text-sm text-slate-500">아직 등록된 강의 주제가 없습니다.</p>}
+      <div className="grid gap-3 sm:grid-cols-2">
+        {topics.map((topic) => (
+          <TopicCard key={topic.id} topic={topic} />
+        ))}
+        {/* 목록 맨 끝: 원하는 주제가 없을 때 맞춤 강의로 요청 */}
+        <CustomTopicCard />
+      </div>
     </div>
   );
 }
@@ -73,14 +76,14 @@ function TopicListSkeleton() {
 async function BookedCalendar() {
   const supabase = await createClient(); // connection() 이후이므로 아래 todayKST()는 요청 시점 값
   const today = todayKST();
-  const { data: dates, error } = await listBookedDates(supabase);
+  const { data: slots, error } = await listBookedSlots(supabase);
   if (error) toKoreanError(error);
   return (
     <div className="card">
       {error && (
-        <p className="alert-error mb-3">마감된 날짜를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.</p>
+        <p className="alert-error mb-3">강의 일정을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.</p>
       )}
-      <MonthCalendar today={today} bookedDates={dates} mode="view" />
+      <MonthCalendar today={today} slots={slots} mode="view" />
     </div>
   );
 }
@@ -116,7 +119,8 @@ export default function Home() {
         <div>
           <h2 className="text-lg font-bold">예약 현황</h2>
           <p className="text-sm text-slate-600">
-            회색으로 &lsquo;마감&rsquo; 표시된 날은 이미 강의가 확정된 날입니다. 비어 있는 날로 요청해 주세요.
+            시간이 적힌 날은 이미 강의가 확정된 시간입니다. 하루에 여러 강의가 가능하니, 겹치지 않는 시간이면 그날도
+            요청할 수 있어요.
           </p>
         </div>
         <Suspense fallback={<CalendarSkeleton />}>

@@ -4,7 +4,7 @@ import { requireUser } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { listMyRequests } from "@/lib/data/requests";
 import { toKoreanError } from "@/lib/errors";
-import { formatKoreanDate } from "@/lib/dates";
+import { formatKoreanDate, formatTimeRange } from "@/lib/dates";
 import { FORMAT_LABEL } from "@/lib/labels";
 import StatusBadge from "@/components/StatusBadge";
 
@@ -56,7 +56,9 @@ async function MyRequests() {
               </p>
               <p className="mt-1 text-sm text-slate-600">
                 {r.status === "accepted" && r.confirmed_date ? (
-                  <span className="font-semibold text-green-700">확정일 {formatKoreanDate(r.confirmed_date, true)}</span>
+                  <span className="font-semibold text-green-700">확정일 {formatKoreanDate(r.confirmed_date, true)}
+                    {r.confirmed_start && r.confirmed_end && ` ${formatTimeRange(r.confirmed_start, r.confirmed_end)}`}
+                  </span>
                 ) : (
                   <>희망일 {formatKoreanDate(r.preferred_date, true)}</>
                 )}

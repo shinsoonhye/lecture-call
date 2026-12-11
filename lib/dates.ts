@@ -77,6 +77,24 @@ export function formatKoreanDate(value: string, withYear = false): string {
 
 export { WEEKDAYS };
 
+// 시간은 "HH:MM" 문자열로 다룬다. DB의 time은 "10:00:00"처럼 초까지 온다.
+const HHMM_RE = /^([01]\d|2[0-3]):([0-5]\d)(:00)?$/;
+
+// "10:00" 또는 "10:00:00"(초는 00만)
+export function isHHMM(value: unknown): value is string {
+  return typeof value === "string" && HHMM_RE.test(value);
+}
+
+// "10:00:00" → "10:00"
+export function formatTime(value: string): string {
+  return value.slice(0, 5);
+}
+
+// "10:00:00", "13:00:00" → "10:00~13:00"
+export function formatTimeRange(start: string, end: string): string {
+  return `${formatTime(start)}~${formatTime(end)}`;
+}
+
 // DB의 timestamptz(ISO 문자열) → 한국 시간 기준 YYYY-MM-DD. (slice(0, 10)은 UTC 날짜라 하루 밀릴 수 있음)
 export function isoToKSTDate(iso: string): string {
   return new Intl.DateTimeFormat("en-CA", {
