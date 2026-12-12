@@ -16,12 +16,15 @@
 - 멀티에이전트: 앱 규모(화면 9개, 테이블 3개)가 작아 역할을 여러 에이전트로 나누면 조율 비용이 더 크다. 검토 하나만 분리하면 충분했다.
 
 ## 2. 기능별 사용 횟수
+(Claude Code 세션 기록의 실제 호출 수를 센 값)
+
 | 기능 | 횟수 | 비고 |
 |---|---|---|
-| api-route 스킬 | 3 | GET /api/topics, GET /api/booked-dates / POST·GET /api/requests, GET·PATCH /api/requests/[id] / 4단계 강사 API 5개(SKILL.md를 읽고 순서를 따름, Skill 도구로 불러오지는 않음) |
-| ai-log 스킬 | 13 | 1단계 기록, 자동 로그아웃 → 버튼 방식 결정, 수동 테스트·코드 길이·dev 오류, 2단계, 2단계 수동 테스트·헤더 로그인 개선, 3단계, 두 번째 요청서 멈춤 버그, 3단계 수동 테스트·백그라운드 서버, 4단계 설계 변경·검토·남은 서버 프로세스, 사람의 DB 사전 검증, 4단계 수동 테스트, 확정 시간 24시간제 선택 상자, 선택 상자·휴대폰 폭 수동 확인 |
+| api-route 스킬 | 2 (+1) | 2단계 GET /api/topics, GET /api/booked-dates / 3단계 POST·GET /api/requests, GET·PATCH /api/requests/[id]. (+1)은 4단계 강사 API 5개로, 스킬을 호출하지 않고 SKILL.md를 읽고 그 순서를 따름 |
+| ai-log 스킬 | 11 (+2) | 1단계 기록, 자동 로그아웃 → 버튼 방식 결정, 수동 테스트·코드 길이·dev 오류, 2단계, 2단계 수동 테스트·헤더 로그인 개선, 3단계, 두 번째 요청서 멈춤 버그, 3단계 수동 테스트·백그라운드 서버, 4단계 설계 변경·검토·남은 서버 프로세스, 사람의 DB 사전 검증, 4단계 수동 테스트. (+2)는 스킬을 호출하지 않고 SKILL.md 형식대로 적은 12/12 기록: 확정 시간 24시간제 선택 상자, 선택 상자·휴대폰 폭 수동 확인 |
 | security-reviewer | 4 | 1단계 로그인 검토(낮음 3건), 2단계 검토(낮음 4건), 3단계 검토(중간 1건·낮음 5건), 4단계 검토(중간 1건·낮음 7건) |
-| 훅이 막은 횟수 | 0 | `.claude/logs/edits.log` 참고. Bash(node 스크립트)로 고친 파일은 훅을 거치지 않음 |
+| Plan 모드 | 4 | 1~4단계를 시작할 때마다 계획을 먼저 보고 승인 |
+| 훅 실행 / 막은 횟수 | 115 / 0 | 실행 횟수는 `.claude/logs/edits.log`의 줄 수(12/12 기준). Bash(node 스크립트)로 고친 파일은 훅을 거치지 않음 |
 
 ## 3. 작업 기록
 (아래에 ai-log 스킬로 추가)
@@ -197,7 +200,7 @@
     2. 잘못된 id로 들어오면 로그인 후 `/me/requests/`라는 빈 경로로 돌아갔다. `/me`로 돌아가게 고쳤다.
   - 확인 못 한 것: 실제 로그인 세션으로 작성·수정·취소하는 흐름은 사람이 아직 확인하지 않았다(AI는 실제 세션을 만들 수 없음). 비로그인 상태에서는 로그인 확인이 먼저라, 깨진 JSON·잘못된 `status` 쿼리의 400은 curl로 확인하지 못했다.
 - 수정: 위 2건은 AI가 고쳤고 build·lint 통과
-- 근거: 커밋 후 기입
+- 근거: 커밋 `625e6e7`
 
 ### [2026-12-10] security-reviewer 3단계 검토: 숨긴 주제 id로도 요청 가능(중간) 외 5건
 - 분류: 잘된 사례 (검토 역할 분리가 실제 결함을 찾음)
@@ -218,7 +221,7 @@
   - 확인: 고친 뒤 `npm run build`와 `npm run lint`가 통과했다. 새 오류 변환 4가지(BOOKED_DATE, alt_date_differs, 23503, DATE_IN_PAST)를 단독 실행해 표대로 나오는 것을 확인했다.
   - 3·4·6번은 DB, 규칙 문서, 제품 동작을 바꾸는 일이라 AI가 정하지 않고 사람에게 선택지를 보여 물었다. 사람은 세 건 모두 권장안을 골랐다. 서브에이전트가 CLAUDE.md 수정을 제안했지만, 사람이 정하기 전에는 규칙 파일을 고치지 않았다.
   - 남은 일: 바뀐 `schema.sql`을 Supabase SQL Editor에서 다시 실행하는 것은 사람이 해야 한다. 실행 전까지는 DB 쪽 새 검사가 적용되지 않는다(API 검사는 바로 적용).
-- 근거: 커밋 후 기입 (파일: `lib/errors.ts`, `lib/api.ts`, `app/api/requests/route.ts`, `app/api/requests/[id]/route.ts`, `app/request/new/page.tsx`, `supabase/schema.sql`, `CLAUDE.md`)
+- 근거: 커밋 `625e6e7` (파일: `lib/errors.ts`, `lib/api.ts`, `app/api/requests/route.ts`, `app/api/requests/[id]/route.ts`, `app/request/new/page.tsx`, `supabase/schema.sql`, `CLAUDE.md`)
 
 ### [2026-12-10] 사람이 직접 찾은 버그: 두 번째 요청서가 "보내는 중…"에서 멈추고 서버로 가지 않음
 - 분류: 사람이 직접 고친 사례 (사람이 직접 찾은 버그. 원인 분석과 코드 수정은 AI)
@@ -240,7 +243,7 @@
   - 확인: `npm run build`와 `npm run lint`가 통과했다.
   - 실제 브라우저에서 "보내기 → 상세 → 다시 요청서 → 보내기"가 되는지는 사람이 아직 다시 확인하지 않았다(AI는 로그인 세션을 만들 수 없음).
   - 이번에 AI는 dev 서버를 띄우지 않았다. 앞서 쓴 테스트 포트(3123·3124)가 비어 있는 것을 확인했고, 3000번 서버는 사람이 cmd에서 띄운 `next dev`라 그대로 두었다.
-- 근거: 커밋 후 기입 (파일: `lib/use-reset-on-hide.ts`, `components/RequestForm.tsx`, `app/request/new/page.tsx`, `app/login/LoginForm.tsx`, `app/admin/login/AdminLoginForm.tsx`)
+- 근거: 커밋 `625e6e7` (파일: `lib/use-reset-on-hide.ts`, `components/RequestForm.tsx`, `app/request/new/page.tsx`, `app/login/LoginForm.tsx`, `app/admin/login/AdminLoginForm.tsx`)
 
 ### [2026-12-10] 3단계 수동 테스트 — 요청서 연속 제출·수정·취소·달력·거부 안내 모두 정상
 - 분류: 잘된 사례
@@ -256,7 +259,7 @@
   - CLAUDE.md 완료 기준 중 "로그인 → 달력에서 날짜 선택 → 요청서 작성 → 내 요청 확인 → 수정 → 취소"가 사람 확인으로 충족됐다.
   - 확인 범위 밖(이번 결과에 포함되지 않음): 콘솔 `fetch`로 하는 API 거부 테스트, SQL로 `reviewing`을 만든 뒤의 수정 거부, 바뀐 `schema.sql`을 다시 실행했는지
 - 수정: 없음
-- 근거: 커밋 후 기입
+- 근거: 커밋 `625e6e7`
 
 ### [2026-12-10] 테스트용 dev 서버가 백그라운드에 남아 3000번 충돌과 보내기 멈춤이 생김 → 사람이 taskkill로 정리
 - 분류: 기대와 달랐던 사례 (사람이 직접 해결)
@@ -303,7 +306,7 @@
     - 실제 DB가 아직 예전 함수라 `/api/booked-dates`가 빈 목록을 돌려주는 것을 확인했다(마이그레이션 전이라 예상한 결과).
   - 훅: 막은 일 0건. AI가 Write/Edit 도구 대신 Bash에서 node 스크립트로 고친 파일이 많았는데, 이 파일들은 저장 시 키 검사 훅을 거치지 않았다(`edits.log`에 Write/Edit만 기록됨).
 - 수정: 설계 변경은 사람이 정했고 코드는 AI가 고쳤다. 사람이 할 일은 `migrate-confirmed-time.sql`을 먼저 실행한 뒤 `schema.sql` 전체를 실행하는 것이다.
-- 근거: 커밋 후 기입 (파일: `supabase/schema.sql`, `supabase/migrate-confirmed-time.sql`, `app/api/requests/[id]/route.ts`, `app/api/topics/[id]/route.ts`, `app/admin/**`, `components/MonthCalendar.tsx`, `components/CustomTopicCard.tsx`, `lib/validate.ts`)
+- 근거: 커밋 `37e35e0` (파일: `supabase/schema.sql`, `supabase/migrate-confirmed-time.sql`, `app/api/requests/[id]/route.ts`, `app/api/topics/[id]/route.ts`, `app/admin/**`, `components/MonthCalendar.tsx`, `components/CustomTopicCard.tsx`, `lib/validate.ts`)
 
 ### [2026-12-11] security-reviewer 4단계 검토: 중간 1건·낮음 7건, 2건은 사람이 DB·제품 규칙을 정함
 - 분류: 잘된 사례 (검토 역할 분리가 실제 결함을 찾음)
@@ -326,7 +329,7 @@
   - 확인: 고친 뒤 `npm run build`·`npm run lint`가 통과했다. '완료' 규칙 7가지를 node로 실행해 확인했다(접수 → 완료 거부, 완료 시 다른 날짜를 보내도 지금 일정 유지 등).
   - 4·5번은 DB와 제품 동작을 바꾸는 일이라 AI가 정하지 않고 선택지를 보여 물었다.
   - 남은 일: 바뀐 schema.sql을 사람이 다시 실행해야 DB 쪽 보강이 적용된다. → 이후 사람이 실행해 적용했다(아래 항목).
-- 근거: 커밋 후 기입 (파일: `supabase/schema.sql`, `supabase/migrate-confirmed-time.sql`, `app/api/requests/[id]/route.ts`, `lib/validate.ts`, `lib/errors.ts`, `app/admin/requests/[id]/AdminRequestEditor.tsx`, `START.md`, `supabase/seed-test.sql`)
+- 근거: 커밋 `37e35e0` (파일: `supabase/schema.sql`, `supabase/migrate-confirmed-time.sql`, `app/api/requests/[id]/route.ts`, `lib/validate.ts`, `lib/errors.ts`, `app/admin/requests/[id]/AdminRequestEditor.tsx`, `START.md`, `supabase/seed-test.sql`)
 
 ### [2026-12-11] 테스트 서버를 멈춘 뒤에도 자식 프로세스가 3123번을 잡고 있었음 → AI가 확인 후 종료
 - 분류: 기대와 달랐던 사례 (AI가 발견해 해결)
@@ -355,7 +358,7 @@
   - 그 뒤 Supabase에서 `migrate-confirmed-time.sql` → `schema.sql` 순서로 실행했고, 트리거 보강이 들어간 최신 `schema.sql`도 다시 실행해 모두 Success였다.
   - 이 검증으로 AI가 확인하지 못한 부분(제외 제약이 실제로 만들어지는지, 반복 실행 안전성, 트리거·제약이 API 없이도 막는지)이 채워졌다. API를 거치지 않는 DB 단독 거부도 확인되어 "권한은 DB가 최종 판단" 규칙이 실제로 지켜지는 것을 사람이 보였다.
 - 수정: 없음 (SQL 변경 없이 그대로 통과)
-- 근거: 사람의 보고(테스트용 Postgres·Supabase SQL Editor 실행 결과, 저장소 밖). 파일: `supabase/migrate-confirmed-time.sql`, `supabase/schema.sql` (커밋 후 기입)
+- 근거: 사람의 보고(테스트용 Postgres·Supabase SQL Editor 실행 결과, 저장소 밖). 파일: `supabase/migrate-confirmed-time.sql`, `supabase/schema.sql` (커밋 `37e35e0`)
 
 ### [2026-12-11] 4단계 수동 테스트 — 강사 처리·시간 겹침 거부·주제 관리·맞춤 카드 모두 정상
 - 분류: 잘된 사례
@@ -373,7 +376,7 @@
   - 참고: 시간 입력칸(`<input type="time">`)은 브라우저 설정 때문에 "오후 01:00"처럼 12시간제로 보였지만, 저장·표시는 13:00~15:00으로 정확했다. 브라우저는 입력칸 표시만 지역 설정을 따르고 값은 24시간제 "HH:MM"으로 보내므로, 코드 변경은 하지 않았다.
   - CLAUDE.md 완료 기준 중 "강사 계정으로 주제 등록·수정·숨김·삭제, 요청 상태 변경·확정일과 시간·답변·삭제"와 "강사가 수락하면 요청자 화면에 상태와 답변이, 첫 화면에 확정 일정이 보인다"가 사람 확인으로 충족됐다(요청 삭제는 이번 결과 목록에 따로 적히지 않음).
 - 수정: 없음
-- 근거: 커밋 후 기입
+- 근거: 커밋 `37e35e0`
 
 ### [2026-12-12] 사람이 테스트하며 찾은 사용성 개선 — 확정 시간 입력을 24시간제 선택 상자로 변경
 - 분류: 기대와 달랐던 사례 (사람이 테스트하며 찾은 사용성 개선, 코드는 AI가 수정)
@@ -385,7 +388,7 @@
   - 휴대폰에서는 선택 상자가 좁아지지 않게 시작·종료를 위아래로 놓았다.
 - 문제·판단: 12/11 수동 테스트에서 이미 보인 현상이지만, 그때는 저장 값이 정확해 "코드 변경 없음"으로 넘겼다. 다른 화면은 모두 13:00~15:00처럼 24시간제인데 입력칸만 달라서, 사람이 사용성 문제로 보고 고치기로 했다. 표시 방식은 브라우저가 정하므로 `<input type="time">`을 유지한 채로는 해결할 수 없었다.
 - 수정: AI가 수정. `npm run lint`·`npm run build` 통과. node로 컴포넌트를 실행해 빈 값, 13:00, 10:15 표시와 선택 시 나오는 값(13:00, 14:15 등 HH:MM)을 확인했다. 강사 로그인이 필요한 실제 화면과 저장은 AI가 확인하지 못했다. → 이후 사람이 화면 표시를 확인했다(아래 항목).
-- 근거: 커밋 후 기입 (파일: `app/admin/requests/[id]/TimeSelect.tsx`, `app/admin/requests/[id]/AdminRequestEditor.tsx`)
+- 근거: 커밋 `1daf251` (파일: `app/admin/requests/[id]/TimeSelect.tsx`, `app/admin/requests/[id]/AdminRequestEditor.tsx`)
 
 ### [2026-12-12] 24시간제 선택 상자와 휴대폰 폭(400px) 수동 확인 — 모두 정상
 - 분류: 잘된 사례
@@ -396,7 +399,12 @@
   - 강사 요청 처리 화면: 13시·00분 / 15시·00분으로 표시되고, 기존 확정 시간을 그대로 불러옴
   - 휴대폰 폭(400px): 요청 처리 화면은 시작·종료가 위아래로 배치되고, 첫 화면 주제 카드와 달력 24일 칸(10:00 / ~12:00 두 줄)도 잘리지 않음
 - 수정: 없음
-- 근거: 사람의 보고. 커밋 `fix: 확정 시간 입력을 24시간제 선택 상자로 변경`
+- 근거: 사람의 보고. 커밋 `1daf251` `fix: 확정 시간 입력을 24시간제 선택 상자로 변경`
 
 ## 4. 느낀 점과 다음에 달리 할 점
-(마지막 날 5줄 내외로 작성)
+
+도움이 된 점: 원하는 기능을 말로 설명하면 AI가 화면, 서버, DB까지 잘 만들어 주고, push만 하면 자동으로 배포까지 되어 작업이 훨씬 편해졌다. 특히 '강의가 오전·오후에 있을 수 있다'고 설계를 바꿨을 때 시간 표시, 겹침 검사, DB 규칙까지 한 번에 반영해 준 점이 인상적이었다.
+
+기대와 달랐던 점: 처음에는 AI가 완벽하게 만들어 줄 거라 생각했는데, 실제로는 사람이 계속 테스트하면서 잘못된 점을 찾아 고치는 과정이 길고 시간이 많이 걸렸다(두 번째 보내기에서 멈추는 버그, 테스트 서버가 남아 생긴 충돌, 코드 길이 8자리/6자리 불일치). 버그는 결국 사용자가 직접 써 보면서 찾아낼 수밖에 없다는 것을 알게 됐다.
+
+다음에 달리 할 점: 처음부터 더 완성도 있게 만들면 테스트 시간이 줄어들 것 같다. 다음에는 사람이 손으로 누르던 테스트 중 반복되는 것(로그인 → 요청서 보내기 → 다시 보내기 등)을 AI에게 자동 테스트로 함께 만들게 하겠다. 그러면 기능을 고칠 때마다 같은 확인을 다시 손으로 하지 않아도 되고, 이번처럼 두 번째 보내기에서 멈추는 버그도 더 빨리 찾을 수 있을 것이다.
