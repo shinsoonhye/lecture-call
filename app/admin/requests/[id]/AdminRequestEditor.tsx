@@ -4,6 +4,7 @@ import { useId, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import MonthCalendar from "@/components/MonthCalendar";
 import type { BookedSlot } from "@/lib/data/topics";
+import TimeSelect from "./TimeSelect";
 import { useResetOnHide } from "@/lib/use-reset-on-hide";
 import { ADMIN_NOTE_MAX, charLength, validateAdminUpdate, type AdminFieldErrors } from "@/lib/validate";
 import { formatKoreanDate, formatTime } from "@/lib/dates";
@@ -284,42 +285,34 @@ export default function AdminRequestEditor({ request, today, slots }: Props) {
           </div>
           {errText("confirmed_date")}
 
-          <div className="grid grid-cols-2 gap-3 sm:max-w-sm">
+          <div className="grid grid-cols-1 gap-3 sm:max-w-md sm:grid-cols-2">
             <div>
-              <label htmlFor={fid("confirmed_start")} className="label">
-                시작 시간
-              </label>
-              <input
+              <TimeSelect
                 id={fid("confirmed_start")}
-                type="time"
-                step={600}
-                className={`input ${fields.confirmed_start ? "border-red-400" : ""}`}
+                label="시작 시간"
                 value={start}
-                onChange={(e) => {
-                  setStart(e.target.value);
+                savedValue={base.confirmed_start}
+                onChange={(v) => {
+                  setStart(v);
                   setFields((p) => ({ ...p, confirmed_start: undefined, confirmed_end: undefined }));
                   clearFeedback();
                 }}
-                aria-describedby={fields.confirmed_start ? fid("confirmed_start-error") : undefined}
+                errorId={fields.confirmed_start ? fid("confirmed_start-error") : undefined}
               />
               {errText("confirmed_start")}
             </div>
             <div>
-              <label htmlFor={fid("confirmed_end")} className="label">
-                종료 시간
-              </label>
-              <input
+              <TimeSelect
                 id={fid("confirmed_end")}
-                type="time"
-                step={600}
-                className={`input ${fields.confirmed_end ? "border-red-400" : ""}`}
+                label="종료 시간"
                 value={end}
-                onChange={(e) => {
-                  setEnd(e.target.value);
+                savedValue={base.confirmed_end}
+                onChange={(v) => {
+                  setEnd(v);
                   setFields((p) => ({ ...p, confirmed_end: undefined }));
                   clearFeedback();
                 }}
-                aria-describedby={fields.confirmed_end ? fid("confirmed_end-error") : undefined}
+                errorId={fields.confirmed_end ? fid("confirmed_end-error") : undefined}
               />
               {errText("confirmed_end")}
             </div>
