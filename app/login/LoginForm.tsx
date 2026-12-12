@@ -3,6 +3,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import { KAKAO_ENABLED } from "@/lib/supabase/env";
 import { safeNext } from "@/lib/safe-next";
 import { authErrorMessage } from "@/lib/auth-errors";
 import { useResetOnHide } from "@/lib/use-reset-on-hide";
@@ -21,7 +22,11 @@ export default function LoginForm() {
   const [code, setCode] = useState("");
   const [pending, setPending] = useState(false);
   const [error, setError] = useState(
-    callbackFailed ? "카카오 로그인을 마치지 못했습니다. 다시 시도해 주세요." : "",
+    callbackFailed
+      ? KAKAO_ENABLED
+        ? "카카오 로그인을 마치지 못했습니다. 다시 시도해 주세요."
+        : "로그인을 마치지 못했습니다. 이메일 코드로 다시 시도해 주세요."
+      : "",
   );
   const [info, setInfo] = useState("");
   const [cooldown, setCooldown] = useState(0);
@@ -205,15 +210,19 @@ export default function LoginForm() {
         </form>
       )}
 
-      <div className="flex items-center gap-3 text-xs text-slate-400">
-        <span className="h-px flex-1 bg-slate-200" />
-        또는
-        <span className="h-px flex-1 bg-slate-200" />
-      </div>
+      {KAKAO_ENABLED && (
+        <>
+          <div className="flex items-center gap-3 text-xs text-slate-400">
+            <span className="h-px flex-1 bg-slate-200" />
+            또는
+            <span className="h-px flex-1 bg-slate-200" />
+          </div>
 
-      <button type="button" className="btn-kakao w-full" onClick={handleKakao} disabled={pending}>
-        카카오로 로그인
-      </button>
+          <button type="button" className="btn-kakao w-full" onClick={handleKakao} disabled={pending}>
+            카카오로 로그인
+          </button>
+        </>
+      )}
     </div>
   );
 }

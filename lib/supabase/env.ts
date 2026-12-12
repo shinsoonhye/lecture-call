@@ -9,3 +9,6 @@ export function getSupabaseEnv() {
   }
   return { url, anonKey };
 }
+
+// 카카오 버튼은 START.md 3단계 설정을 마친 뒤 이 값을 "true"로 했을 때만 보인다(빌드 때 정해짐).
+export const KAKAO_ENABLED = process.env.NEXT_PUBLIC_KAKAO_ENABLED === "true";

@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { getSessionUser } from "@/lib/auth";
+import { KAKAO_ENABLED } from "@/lib/supabase/env";
 import LoginForm from "./LoginForm";
 
 export const metadata = { title: "로그인 | 강의 요청" };
@@ -30,7 +31,7 @@ export default function LoginPage() {
     <div className="mx-auto max-w-md">
       <h1 className="mb-1 text-2xl font-bold">로그인</h1>
       <p className="mb-6 text-sm text-slate-600">
-        회원가입 없이 이메일로 받은 6자리 코드나 카카오 계정으로 바로 시작할 수 있어요.
+        회원가입 없이 이메일로 받은 6자리 {KAKAO_ENABLED ? "코드나 카카오 계정으로" : "코드로"} 바로 시작할 수 있어요.
       </p>
       <div className="card">
         <Suspense fallback={<p className="text-sm text-slate-500">불러오는 중…</p>}>

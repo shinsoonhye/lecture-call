@@ -33,6 +33,7 @@ Supabase 기본 메일 서버는 **프로젝트 팀원에게만, 시간당 2통*
 5. 플랫폼 → Web 사이트 도메인에 `http://localhost:3000`과 Vercel 주소 등록
 6. Supabase Authentication → Sign In / Providers → Kakao: Enable, Client ID·Secret 입력, **Allow users without an email 켜기**
 7. Supabase Authentication → URL Configuration → Redirect URLs에 `http://localhost:3000/**` 추가 (배포 후 Vercel 주소도)
+8. `.env.local`과 Vercel 환경변수에 `NEXT_PUBLIC_KAKAO_ENABLED=true`를 넣고 서버를 다시 켜거나 다시 배포 (이 값이 없으면 카카오 버튼이 숨겨진다)
 
 ## 4. Claude Code 첫 지시 (그대로 입력)
 > IDEA.md와 CLAUDE.md, supabase/schema.sql을 읽고 Plan 모드로 강의 요청 앱 MVP 구현 계획을 제시해 줘. 순서는 ① Supabase 클라이언트·middleware·요청자 로그인(이메일 코드+카카오)·`/auth/callback`·강사 로그인 ② 주제 목록·상세 API, MonthCalendar 컴포넌트, 첫 화면 ③ 요청서 작성(달력으로 날짜 선택)과 내 요청(목록·상세·수정·취소) ④ 강사 관리(요청 처리·주제 관리). API는 api-route 스킬을 따르고, 단계마다 npm run build로 확인해 줘. 승인하면 ①부터 시작해.
@@ -54,6 +55,6 @@ Supabase 기본 메일 서버는 **프로젝트 팀원에게만, 시간당 2통*
 - 카카오 개발자 사이트 Web 도메인에 Vercel 주소 추가
 
 ## 7. 채점자용 안내 (답안지 0-1)
-- 요청자 기능: 채점자가 **본인 이메일로 코드 로그인**하거나 카카오로 로그인하면 된다고 적는다 (테스트 계정 불필요)
+- 요청자 기능: 채점자가 **본인 이메일로 코드 로그인**하면 된다고 적는다(이번 제출은 카카오를 끔) (테스트 계정 불필요)
 - 강사 기능: 과제용으로 만든 강사 계정 이메일·비밀번호를 적는다 (실제 쓰는 비밀번호 금지)
 - 미리 주제 3~4개, 요청 2~3건(접수 1건, 수락·답변 1건)을 만들어 두면 상태 흐름과 달력의 강의 시간 표시(예: 10:00~12:00)를 바로 볼 수 있다. 연락처는 010-0000-0000 같은 가짜 값을 쓴다.

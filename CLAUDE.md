@@ -20,7 +20,7 @@
 app/
   page.tsx                     소개 + 주제 목록(+ 맞춤 강의 카드) + 확정된 강의 일정
   topics/[id]/page.tsx         주제 상세
-  login/page.tsx               요청자 로그인 (이메일 코드 + 카카오 버튼)
+  login/page.tsx               요청자 로그인 (이메일 코드 + 설정 시 카카오 버튼)
   admin/login/page.tsx         강사 로그인 (비밀번호)
   auth/callback/route.ts       카카오 로그인 후 돌아오는 곳 (code → 세션 교환)
   request/new/page.tsx         요청서 작성
@@ -71,7 +71,7 @@ docs/AI_LOG.md                 AI 활용 기록
 
 ## 로그인 구현 규칙
 - **이메일 코드**: 1단계 `supabase.auth.signInWithOtp({ email, options: { shouldCreateUser: true } })` → 2단계 6자리 입력 → `supabase.auth.verifyOtp({ email, token, type: 'email' })`. 링크가 아니라 **코드**를 입력받는다. 재전송 버튼은 60초 뒤 활성화.
-- **카카오**: `signInWithOAuth({ provider: 'kakao', options: { redirectTo: `${origin}/auth/callback?next=...`, scopes: 'profile_nickname' } })`. 개인 개발자 앱은 이메일 동의(account_email)를 받을 수 없으므로 scope에 넣지 않는다.
+- **카카오**: `signInWithOAuth({ provider: 'kakao', options: { redirectTo: `${origin}/auth/callback?next=...`, scopes: 'profile_nickname' } })`. 개인 개발자 앱은 이메일 동의(account_email)를 받을 수 없으므로 scope에 넣지 않는다. 버튼은 환경변수 `NEXT_PUBLIC_KAKAO_ENABLED`가 `true`일 때만 보인다(없으면 숨김).
 - **`/auth/callback`**: `exchangeCodeForSession(code)` 후 `next`로 이동. `next`는 `/`로 시작하는 앱 내부 경로만 허용(외부 주소로의 이동 금지).
 - 로그인 후에는 원래 가려던 화면(예: 요청서)으로 돌아간다.
 - 요청자 이메일이 없을 수 있다(카카오). 연락은 요청서의 담당자·연락처 칸을 쓴다.
@@ -118,7 +118,8 @@ docs/AI_LOG.md                 AI 활용 기록
 - 커밋·push는 사용자가 요청할 때만 한다.
 
 ## 완료 기준 (Definition of Done)
-- [ ] 배포 URL에서 이메일 코드 로그인과 카카오 로그인이 각각 된다
+- [ ] 배포 URL에서 이메일 코드 로그인이 된다
+- (선택) 카카오 로그인: 설정 시 동작, 이번 제출은 이메일 코드만
 - [ ] 로그인 → 달력에서 날짜 선택 → 요청서 작성 → 내 요청 확인 → 수정 → 취소가 오류 없이 된다
 - [ ] 달력에서 지난 날짜는 선택할 수 없고, 확정된 강의는 그날 칸에 시간만 보인다
 - [ ] 강사 계정으로 주제 등록·수정·숨김·삭제, 요청 상태 변경·확정일과 시간·답변·삭제가 된다(같은 날 시간이 겹치면 수락 거부)
